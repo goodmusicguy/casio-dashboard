@@ -32,8 +32,8 @@ A retro LCD-style personal dashboard designed for old iPads (iPad 2, iOS 9+) —
 ### Location (weather)
 Edit `index.html` and update the coordinates at the top of the `<script>`:
 ```js
-var LAT = -34.6037;  // your latitude
-var LON = -58.3816;  // your longitude
+var LAT = 12.9716;  // Bengaluru latitude
+var LON = 77.5946;  // Bengaluru longitude
 ```
 
 ### Calendar — Option A: ICS URL (simplest)
@@ -68,13 +68,14 @@ function doGet() {
     var start  = e.getStartTime();
     var end    = e.getEndTime();
     var allDay = e.isAllDayEvent();
+    var date   = Utilities.formatDate(start, 'Asia/Kolkata', 'yyyy-MM-dd');
     return {
       title:    e.getTitle(),
-      date:     Utilities.formatDate(start, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'),
-      dayLabel: ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'][start.getDay()],
-      dateNum:  Utilities.formatDate(start, 'America/Argentina/Buenos_Aires', 'dd/MM'),
-      start:    allDay ? null : Utilities.formatDate(start, 'America/Argentina/Buenos_Aires', 'HH:mm'),
-      end:      allDay ? null : Utilities.formatDate(end,   'America/Argentina/Buenos_Aires', 'HH:mm'),
+      date:     date,
+      dayLabel: ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'][new Date(date+'T12:00:00Z').getUTCDay()],
+      dateNum:  Utilities.formatDate(start, 'Asia/Kolkata', 'dd/MM'),
+      start:    allDay ? null : Utilities.formatDate(start, 'Asia/Kolkata', 'HH:mm'),
+      end:      allDay ? null : Utilities.formatDate(end,   'Asia/Kolkata', 'HH:mm'),
       allDay:   allDay,
       calendar: 'Personal'
     };
@@ -92,7 +93,7 @@ function doGet() {
 CAL_APPS_SCRIPT_URL=https://script.google.com/macros/s/YOUR_ID/exec
 ```
 
-> ⚠️ **Change the timezone** in the script to match yours (`America/Argentina/Buenos_Aires` → your timezone)
+> The example uses the dashboard timezone `Asia/Kolkata` (Bengaluru, India).
 
 ---
 

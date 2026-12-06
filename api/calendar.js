@@ -1,7 +1,7 @@
 // Vercel serverless function — eventos próximos 7 días
 // Calendarios configurados via variables de entorno (ver .env.example)
 
-const TZ = 'America/Argentina/Buenos_Aires';
+const TZ = 'Asia/Kolkata';
 const DIAS_ES = ['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
 
 // Calendarios ICS (podés agregar/quitar los que quieras)
@@ -13,18 +13,23 @@ const ICS_CALENDARS = [
 // Calendario via Google Apps Script (opcional — ver README para configurarlo)
 const APPS_SCRIPT_URL = process.env.CAL_APPS_SCRIPT_URL || null;
 
-function toARDateStr(date) {
-  return new Date(date.toLocaleString('en-US', { timeZone: TZ })).toISOString().slice(0, 10);
+function toISTDateStr(date) {
+  var parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  var values = {};
+  for (var i = 0; i < parts.length; i++) values[parts[i].type] = parts[i].value;
+  return values.year + '-' + values.month + '-' + values.day;
 }
 
 function parseICSDate(str) {
   if (!str) return null;
   str = str.trim();
   if (str.length === 8) {
-    return new Date(parseInt(str.slice(0,4)), parseInt(str.slice(4,6))-1, parseInt(str.slice(6,8)));
+    return new Date(str.slice(0,4)+'-'+str.slice(4,6)+'-'+str.slice(6,8)+'T00:00:00+05:30');
   }
   var y=str.slice(0,4),mo=str.slice(4,6),d=str.slice(6,8),h=str.slice(9,11),mi=str.slice(11,13),s=str.slice(13,15);
-  return new Date(y+'-'+mo+'-'+d+'T'+h+':'+mi+':'+s+(str.endsWith('Z')?'Z':'-03:00'));
+  return new Date(y+'-'+mo+'-'+d+'T'+h+':'+mi+':'+(s||'00')+(str.endsWith('Z')?'Z':'+05:30'));
 }
 
 function parseICS(icsText, calName, todayStr, limitStr) {
@@ -41,16 +46,16 @@ function parseICS(icsText, calName, todayStr, limitStr) {
       if (start) {
         var startDate = parseICSDate(start);
         if (startDate) {
-          var startStr = toARDateStr(startDate);
+          var startStr = toISTDateStr(startDate);
           if (startStr >= todayStr && startStr <= limitStr) {
             var isAllDay = start.length === 8;
             events.push({
               title:    current.summary || '(sin título)',
               date:     startStr,
-              dayLabel: DIAS_ES[startDate.getDay()],
+              dayLabel: DIAS_ES[new Date(startStr+'T12:00:00Z').getUTCDay()],
               dateNum:  startStr.slice(8,10)+'/'+startStr.slice(5,7),
-              start:    isAllDay ? null : startDate.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', timeZone: TZ }),
-              end:      (!isAllDay && current.dtend) ? parseICSDate(current.dtend).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', timeZone: TZ }) : null,
+              start:    isAllDay ? null : startDate.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone: TZ }),
+              end:      (!isAllDay && current.dtend) ? parseICSDate(current.dtend).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', hour12:false, timeZone: TZ }) : null,
               allDay:   isAllDay,
               calendar: calName,
               sortKey:  startStr + (isAllDay ? 'T00:00' : startDate.toISOString().slice(10))
@@ -84,8 +89,8 @@ module.exports = async function handler(req, res) {
 
   try {
     var now      = new Date();
-    var todayStr = toARDateStr(now);
-    var limitStr = toARDateStr(new Date(now.getTime() + 7*24*60*60*1000));
+    var todayStr = toISTDateStr(now);
+    var limitStr = toISTDateStr(new Date(now.getTime() + 7*24*60*60*1000));
     var allEvents = [];
 
     // 1. Google Apps Script (devuelve JSON con títulos reales, útil para cuentas Workspace)
